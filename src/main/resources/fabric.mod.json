@@ -1,0 +1,27 @@
+{
+	"schemaVersion": 1,
+	"id": "anchormacro",
+	"version": "${version}",
+	"name": "Anchor Macro",
+	"description": "A client-side macro that places, charges, and switches back a Respawn Anchor with a single key press.",
+	"authors": [
+		"morteda593-star"
+	],
+	"license": "MIT",
+	"icon": "assets/anchormacro/icon.png",
+	"environment": "client",
+	"entrypoints": {
+		"client": [
+			"com.anchormacro.AnchorMacroMod"
+		]
+	},
+	"mixins": [
+		"anchormacro.mixins.json"
+	],
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~1.21.11",
+		"java": ">=21",
+		"fabric-api": "*"
+	}
+}
