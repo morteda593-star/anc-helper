@@ -4,7 +4,6 @@ import com.anchormacro.config.AnchorMacroConfig;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.widget.ButtonWidget;
-import net.minecraft.client.util.InputUtil;
 import net.minecraft.text.Text;
 import org.lwjgl.glfw.GLFW;
 
@@ -14,6 +13,7 @@ public class AnchorMacroConfigScreen extends Screen {
 	private boolean listeningForKey = false;
 	private ButtonWidget toggleButton;
 	private ButtonWidget keyButton;
+	private boolean[] lastKeyState = new boolean[GLFW.GLFW_KEY_LAST + 1];
 
 	public AnchorMacroConfigScreen(Screen parent, AnchorMacroConfig config) {
 		super(Text.literal("Anchor Macro"));
@@ -36,6 +36,7 @@ public class AnchorMacroConfigScreen extends Screen {
 		this.keyButton = ButtonWidget.builder(keyText(), button -> {
 			listeningForKey = !listeningForKey;
 			button.setMessage(keyText());
+			snapshotKeys();
 		}).dimensions(centerX - 100, centerY + 4, 200, 20).build();
 		this.addDrawableChild(this.keyButton);
 
@@ -60,36 +61,66 @@ public class AnchorMacroConfigScreen extends Screen {
 		if (keyCode <= 0 || keyCode == GLFW.GLFW_KEY_UNKNOWN) {
 			return "None";
 		}
-		try {
-			InputUtil.Key key = InputUtil.fromKeyCode(keyCode, 0);
-			String translation = key.getLocalizedText().getString();
-			if (translation != null && !translation.isEmpty()) {
-				return translation;
-			}
-		} catch (Exception ignored) {
-		}
 		String name = GLFW.glfwGetKeyName(keyCode, 0);
 		if (name != null && !name.isEmpty()) {
 			return name.toUpperCase();
 		}
-		return "Key " + keyCode;
+		// Fallback names for common keys
+		return switch (keyCode) {
+			case GLFW.GLFW_KEY_LEFT_SHIFT -> "Left Shift";
+			case GLFW.GLFW_KEY_RIGHT_SHIFT -> "Right Shift";
+			case GLFW.GLFW_KEY_LEFT_CONTROL -> "Left Ctrl";
+			case GLFW.GLFW_KEY_RIGHT_CONTROL -> "Right Ctrl";
+			case GLFW.GLFW_KEY_LEFT_ALT -> "Left Alt";
+			case GLFW.GLFW_KEY_RIGHT_ALT -> "Right Alt";
+			case GLFW.GLFW_KEY_TAB -> "Tab";
+			case GLFW.GLFW_KEY_CAPS_LOCK -> "Caps Lock";
+			case GLFW.GLFW_KEY_SPACE -> "Space";
+			case GLFW.GLFW_KEY_ENTER -> "Enter";
+			case GLFW.GLFW_KEY_BACKSPACE -> "Backspace";
+			case GLFW.GLFW_KEY_INSERT -> "Insert";
+			case GLFW.GLFW_KEY_DELETE -> "Delete";
+			case GLFW.GLFW_KEY_HOME -> "Home";
+			case GLFW.GLFW_KEY_END -> "End";
+			case GLFW.GLFW_KEY_PAGE_UP -> "Page Up";
+			case GLFW.GLFW_KEY_PAGE_DOWN -> "Page Down";
+			default -> "Key " + keyCode;
+		};
+	}
+
+	private void snapshotKeys() {
+		if (this.client == null) return;
+		long window = this.client.getWindow().getHandle();
+		for (int k = GLFW.GLFW_KEY_SPACE; k <= GLFW.GLFW_KEY_LAST; k++) {
+			lastKeyState[k] = GLFW.glfwGetKey(window, k) == GLFW.GLFW_PRESS;
+		}
+		// include mouse buttons range not tracked here (keyboard only as requested)
 	}
 
 	@Override
-	public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-		if (listeningForKey) {
-			if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
+	public void tick() {
+		super.tick();
+		if (!listeningForKey || this.client == null) return;
+		long window = this.client.getWindow().getHandle();
+		for (int k = GLFW.GLFW_KEY_SPACE; k <= GLFW.GLFW_KEY_LAST; k++) {
+			boolean down = GLFW.glfwGetKey(window, k) == GLFW.GLFW_PRESS;
+			boolean wasDown = k < lastKeyState.length && lastKeyState[k];
+			if (down && !wasDown) {
+				if (k == GLFW.GLFW_KEY_ESCAPE) {
+					listeningForKey = false;
+					this.keyButton.setMessage(keyText());
+					snapshotKeys();
+					return;
+				}
+				config.triggerKey = k;
+				config.save();
 				listeningForKey = false;
 				this.keyButton.setMessage(keyText());
-				return true;
+				snapshotKeys();
+				return;
 			}
-			config.triggerKey = keyCode;
-			config.save();
-			listeningForKey = false;
-			this.keyButton.setMessage(keyText());
-			return true;
+			if (k < lastKeyState.length) lastKeyState[k] = down;
 		}
-		return super.keyPressed(keyCode, scanCode, modifiers);
 	}
 
 	@Override

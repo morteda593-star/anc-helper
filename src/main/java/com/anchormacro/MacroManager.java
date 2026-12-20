@@ -89,7 +89,7 @@ public class MacroManager {
 			return;
 		}
 
-		previousSelectedSlot = client.player.getInventory().selectedSlot;
+		previousSelectedSlot = client.player.getInventory().getSelectedSlot();
 		// Start by switching to anchor then placing on next step tick
 		state = State.PLACE_ANCHOR;
 		delayTicksLeft = 0;
@@ -191,7 +191,7 @@ public class MacroManager {
 
 	private void selectSlot(MinecraftClient client, int slot) {
 		if (slot >= 0 && slot < 9) {
-			client.player.getInventory().selectedSlot = slot;
+			client.player.getInventory().setSelectedSlot(slot);
 		}
 	}
 
